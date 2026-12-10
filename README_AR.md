@@ -1,99 +1,173 @@
-# NATEQ — Multi-Book RAG
+# ناطق (NATEQ)
 
-النسخة دي بتخلي الـRAG **عام لأي كتاب** بدل ربطه بكتاب صلاح الدين. ممكن تضيف كتاب PDF أو JSON مجهز، وتختار الكتاب وقت السؤال من غير تعديل كود الـRetrieval أو الـPrompt.
+ناطق مساعد عربي بيشتغل على كتاب واحد في المرة. ترفع الكتاب، وتسأل بالعربي كتابة أو بالصوت، والإجابة بتطلع من الكتاب ده بس، ومعاها الصفحة والفقرة اللي جت منها كل معلومة. ولو الكتاب مفيهوش إجابة، ناطق بيقول كده صراحة بدل ما يخمّن.
 
-**الكود والـComments والـDocstrings كلها بالإنجليزي.** الشرح هنا بالعربي.
+النسخة الإنجليزية: [README.md](README.md).
 
-## 1. الإعداد لأول مرة
+## ناطق إيه بالظبط
 
-من داخل فولدر المشروع في VS Code أو PowerShell:
+ناطق **single-agent LangGraph workflow**، مش multi-agent ومش autonomous agent:
 
-```powershell
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+- graph واحد بخطوات ثابتة: route ← rewrite ← retrieve ← write ← check citations ← judge ← (repair مرة واحدة) ← quality check ← answer.
+- الـretrieval **إجباري** في كل سؤال عن الكتاب. الـtool call بيتبني في الكود، والموديل مايقدرش يتخطاه.
+- كل output من أي موديل لازم يبقى JSON مطابق لـschema صارمة.
+- موديل تاني (الـjudge) بيراجع كل معلومة قصاد الفقرات المستشهد بيها، ومعاه guards ثابتة في الكود. مسموح بـrepair مرة واحدة بس، وغير كده الإجابة بتطلع جزئية أو رفض صريح.
+
+## المميزات
+
+- شات بإجابات موثقة برقم الصفحة، وأسئلة على فصل معيّن من وضع القراءة
+- رفع كتب من الواجهة (PDF فيه طبقة نص، أو JSON مجهز)، مع اكتشاف الفصول وشريط تقدّم
+- وضع قراءة للنص الأصلي فصل بفصل
+- صوت: تسأل بصوتك (speech-to-text)، وتسمع الإجابة بصوت عربي محلي، ووضع محادثة صوتية من غير إيدين
+- ذاكرة طويلة المدى (المرحلة الأولى) بمفتاح شخصي: المحادثات ومكان القراءة والتفضيلات على كل أجهزتك. الذاكرة بتتحفظ بس، والـagent لسه مش بيستخدمها في الإجابات.
+
+## المعمارية
+
+```text
+الكتاب (PDF / JSON)
+  ← صفحات ← فصول (من شكل الـPDF، من غير موديل) ← parent chunks ‏2000 حرف ← child chunks ‏400 حرف
+  ← Chroma (vectors من BAAI/bge-m3) + Arabic BM25
+السؤال
+  ← LangGraph agent: route ← rewrite ← retrieval إجباري
+       الـretrieval: أعلى 20 dense + لحد 5 من BM25 ← cross-encoder ← أفضل 5 فقرات
+                     ← focused parent context (‏4500 حرف كحد أقصى)
+  ← writer LLM (RAGAnswer) ← فحص الـcitations ← guards + judge LLM ← repair مرة واحدة ← quality check
+  ← الإجابة + المصادر
 ```
 
-افتح `.env` وحط `GROQ_API_KEY`. الموديل `BAAI/bge-m3` والـCross-Encoder هيتحملوا أول مرة فقط لو مش موجودين عندك. Groq بيشتغل بالـAPI، مش بيتنزل على جهازك.
+| الطبقة | التقنية |
+| --- | --- |
+| الواجهة | React 19 وTypeScript وVite |
+| الـBackend | FastAPI وPydantic وUvicorn |
+| الـAgent | LangGraph وLangChain |
+| الـRetrieval | Chroma و`BAAI/bge-m3` وArabic BM25 (`rank-bm25`) و`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
+| الموديلات | OpenAI (الكتابة والتحكيم) أو Groq (`openai/gpt-oss-120b`، الافتراضي في الكود) |
+| الصوت | speech-to-text من OpenAI أو Groq، وصوت tiny-voca العربي مع تشكيل CATT (محلي) |
+| الذاكرة | SQLite (`data/memory/memory.sqlite`) |
 
-## 2. قائمة الكتب
+## المتطلبات
+
+- Python 3.13 (النسخة اللي اتختبرت)
+- Node.js ‏20.19 أو أحدث (عشان Vite 7)
+- مفتاح OpenAI و/أو مفتاح Groq
+- رام كفاية لتحميل موديلات البحث والترتيب والصوت على الـCPU
+
+## الإعداد لأول مرة
+
+1. اعمل environment ونزّل مكتبات Python:
+
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt -r requirements-backend.txt
+   ```
+
+2. اعمل ملف الإعدادات الخاص بيك وحط فيه المفاتيح:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   ماترفعش `.env` على git أبدًا. المفاتيح بيقراها السيرفر بس.
+
+3. نزّل مكتبات الواجهة:
+
+   ```powershell
+   cd frontend
+   npm install
+   ```
+
+4. الموديلات:
+   - `BAAI/bge-m3` والـcross-encoder بيتحملوا لوحدهم في `models/` أول مرة.
+   - موديل الصوت مش بيتحمل لوحده. حط فولدر `tiny-voca-arabic-code-switching` جوه `models/` (أو حدد مكانه بـ`NATEQ_TTS_MODEL_DIR`). من غيره «اسمع الإجابة» مش هتشتغل، وباقي ناطق شغال عادي.
+
+## الإعدادات
+
+كل الإعدادات environment variables في `.env`، و`.env.example` فيه كل الخيارات بالشرح. أهمها:
+
+| المتغير | وظيفته |
+| --- | --- |
+| `OPENAI_API_KEY` و`GROQ_API_KEY` | مفاتيح الـproviders (على السيرفر بس) |
+| `NATEQ_LLM_PROVIDER` و`NATEQ_LLM_MODEL` | موديل الكتابة (routing وrewriting وgeneration). الافتراضي Groq |
+| `NATEQ_JUDGE_PROVIDER` و`NATEQ_JUDGE_MODEL` | موديل منفصل للتحكيم. لو مش متحدد، موديل الكتابة بيحكم |
+| `NATEQ_ESCALATION_MODEL` | موديل أقوى لإعادة المحاولة (اختياري). لو مش متحدد: مقفول |
+| `NATEQ_ANSWER_CACHE` | cache للإجابات المقبولة. الافتراضي `cache/answers.sqlite`، و`0` بيقفله |
+| `NATEQ_STT_PROVIDER` و`NATEQ_STT_MODEL` | تحويل الصوت لنص (الافتراضي OpenAI `gpt-transcribe`) |
+| `NATEQ_TTS_DIACRITIZER_MODEL` و`NATEQ_TTS_VOICE` | موديل التشكيل والصوت في الإجابات المسموعة |
+| `NATEQ_BACKEND_*` | حدود ومفاتيح الـbackend (الرفع والصوت والذاكرة وعرض الواجهة المبنية) |
+
+الإعداد اللي قسناه وبنستخدمه:
+
+```dotenv
+NATEQ_LLM_PROVIDER=openai
+NATEQ_LLM_MODEL=gpt-6.1-terra
+NATEQ_JUDGE_PROVIDER=openai
+NATEQ_JUDGE_MODEL=gpt-6-luna
+```
+
+## الكتب
+
+الكتب محلية ومش على git (`data/books/`). تقدر تضيف كتاب من صفحة الرفع في الواجهة، أو من سطر الأوامر:
 
 ```powershell
+python run.py --add-book "D:\Books\book.pdf" --book my_book --title "عنوان الكتاب"
 python run.py --list-books
 ```
 
-نسخة صلاح الدين موجودة جاهزة داخل `data/books/salah_al_din` وتشمل PDF الأصلي وملف JSON المستخرج منه سابقًا. **مش محتاج تعيد استخراج PDF صلاح الدين**.
+الـPDF لازم يبقى فيه طبقة نص (مفيش OCR). رقم الصفحة في المصادر هو رقم صفحة ملف الـPDF، وممكن يختلف عن الرقم المطبوع في الكتاب. الفهرس بيتبني مع أول سؤال وبيتعاد استخدامه بعد كده.
 
-## 3. إضافة كتاب جديد
+## التشغيل
 
-مثال بعد ما تكون حصلت بنفسك على نسخة PDF من كتاب «الرحيق المختوم»:
-
-```powershell
-python run.py --add-book "D:\Books\al_raheeq.pdf" --book al_raheeq --title "الرحيق المختوم"
-```
-
-الملف بيتنسخ تلقائيًا إلى `data/books/al_raheeq/book.pdf`. أول سؤال عليه بيعمل استخراجًا للنص (لو PDF نصي) وبيبني فهرس مستقل للكتاب. الاستدعاءات التالية بتعيد استخدام الفهرس المحفوظ.
-
-لو عندك JSON مستخرج وجاهز بشكل سليم، ممكن تضيفه بدل PDF أو معاه:
+**وقت التطوير** (اتنين terminal):
 
 ```powershell
-python run.py --prepared-json "D:\Books\raheeq_extracted.json" --book al_raheeq --title "الرحيق المختوم"
+# Terminal 1: الـbackend على http://127.0.0.1:8000
+python -B -m uvicorn src.backend.main:app --host 127.0.0.1 --port 8000 --workers 1
+
+# Terminal 2: الواجهة على http://127.0.0.1:5173 (بتحوّل /api لبورت 8000)
+cd frontend
+npm run dev
 ```
 
-**تنبيه:** تسجيل الكتاب بيحصل مرة واحدة. لو `al_raheeq` مسجل بالفعل، ما تضيفوش بنفس المعرّف. كما إن استخراج PDF النصي مش OCR؛ الصور الممسوحة ضوئيًا والخطوط غير المعتادة ممكن تحتاج استخراج نص موثوق يدويًا أو عن طريق OCR منفصل.
+**بورت واحد** (للموبايل والتابلت عن طريق `tailscale serve`): ابني الواجهة بـ`npm run build`، وخلي `NATEQ_BACKEND_SERVE_FRONTEND=true`، وشغّل الـbackend بس. التفاصيل في [docs/PHONE_ACCESS_AR.md](docs/PHONE_ACCESS_AR.md). استخدم `tailscale serve` بس، **مش** `tailscale funnel`، لأن الـfunnel بيفتح ناطق ورصيد مفاتيحك لأي حد على النت.
 
-## 4. اختيار الكتاب عند السؤال
+**من سطر الأوامر:**
 
 ```powershell
-python run.py --book salah_al_din --question "أين انتقل صلاح الدين مع والده؟"
-python run.py --book al_raheeq --question "ما أبرز أحداث الهجرة؟"
+python run_agentic.py --list-books
+python run_agentic.py --book my_book --question "سؤالك هنا"
 ```
 
-ولتغيير الكتاب الافتراضي لو مش عايز تكتب `--book` في كل مرة:
+## الاختبارات
 
 ```powershell
-python run.py --set-default-book al_raheeq
-python run.py --question "ما أبرز أحداث الهجرة؟"
+# اختبارات الـbackend والـagent (بموديلات وهمية، من غير أي API مدفوع)
+python -m pytest
+
+# الواجهة
+cd frontend
+npm run typecheck
+npm run lint
+npx playwright install   # أول مرة بس
+npm test
 ```
 
-## 5. Jupyter / FastAPI
+الاختبارات الأوتوماتيك بتتأكد إن الكود شغال صح، لكن مش بتقيس جودة الإجابات. جودة الإجابات بتتقاس لوحدها بالـscripts اللي في `scripts/` (زي `judge_eval.py` و`compare_generation.py`)، ودي بتكلم موديلات حقيقية وبتتكلف فلوس.
 
-افتح `NATEQ_Quickstart.ipynb` أو استخدم الكود ده:
+## الأمان
 
-```python
-from src.application.book_manager import BookManager
+- مفاتيح الـAPI على السيرفر بس، عمرها ما تبقى في متغيرات `VITE_` أو في الواجهة أو الردود أو الـlogs.
+- كل ميزة ليها rate limit خاص بيها، وكل request بيتفحص بشكل صارم.
+- الـlogs فيها أكواد وأحجام وأوقات بس، عمرها ما تحتوي نص السؤال أو الصوت.
+- مفتاح الذاكرة 100 bit عشوائي، والسيرفر بيخزن الـSHA-256 بتاعه بس.
 
-manager = BookManager(data_dir="data")
-print(manager.list_books())
+## الحدود المعروفة
 
-result = manager.ask("أين ولد صلاح الدين؟", book_id="salah_al_din")
-print(result["answer_with_sources"])
+حوالي 22 ثانية لكل إجابة مكتوبة، ومفيش OCR، وworker واحد ومفيش حسابات مستخدمين، ومجموعات التقييم صغيرة. وفيه guards اتبنت من أخطاء على كتاب واحد. القائمة الكاملة في [docs/KNOWN_LIMITATIONS_AR.md](docs/KNOWN_LIMITATIONS_AR.md).
 
-# To switch books, change only book_id.
-result = manager.ask("ما أبرز أحداث الهجرة؟", book_id="al_raheeq")
-print(result["answer_with_sources"])
-```
+## توثيق أكتر
 
-الـResponse بتحتفظ بنفس الحقول المستخدمة في الـFrontend: `answer`, `status`, `citations`, `sources`, `cited_sources`, `answer_with_sources`, `citation_audit`, `timings`. وضفنا `book_id` و`book_title` عشان الواجهة تبيّن الكتاب الحالي.
-
-## 6. Architecture
-
-`BookRegistry → Book Pages → Parent-Child Chunking → Chroma + Arabic BM25 → Cross-Encoder → Focused Parent → Groq + LangChain Prompt → Structural Citation Validation → Answer + Sources`
-
-- الـParents: 2000 حرف، overlap: 200.
-- الـChildren: 400 حرف، overlap: 80.
-- Dense Top 20 + Arabic BM25 حتى 5 Candidates إضافية.
-- Fusion: 35% Retrieval و65% Cross-Encoder.
-- Focused Parent Context: 4500 حرف من خمسة Parents كحد أقصى.
-- **كل كتاب له Chroma Index وArabic BM25 وParents وChildren مستقلين تمامًا.** الفهارس موجودة في `indexes/<book_id>/<version>/`.
-- الـEmbedding والـCross-Encoder وGroq Client ممكن نعيد استخدامهم بين الكتب في نفس Python Process بدل تحميلهم من جديد.
-- مصدر الإجابة بيعرض اسم الكتاب ورقم الصفحة والنص المستشهد به، ومفيش مصادر من كتب أخرى داخل نفس السؤال.
-
-**مهم:** رقم الصفحة هو رقم صفحة ملف الـPDF فعليًا، وقد يختلف عن الرقم المطبوع أسفل صفحات الكتاب. ونجاح Structural Citation Validation معناه إن الـReference ID صالح، مش ضمان دلالي إن المصدر يثبت كل ادعاء.
-
-## 7. الاختبارات
-
-```powershell
-python -m pytest -q
-```
-
-الاختبارات بتغطي إعدادات الـRAG، وأمان IDs الكتب، وتبديل الكتب والفهارس بدون خلط المصادر، وجودة استخراج العربية من صفحة فعلية، وشكل الاستشهادات. لكن تشغيل Groq وBGE-M3 وChroma **End-to-End** محتاج تجربة على جهازك بعد تثبيت المكتبات والموديلات.
+- [AGENTIC_USAGE_AR.md](AGENTIC_USAGE_AR.md): استخدام الـagent
+- [AGENTIC_API_CONTRACT.md](AGENTIC_API_CONTRACT.md): شكل الرد بتاع الـagent
+- [docs/PHONE_ACCESS_AR.md](docs/PHONE_ACCESS_AR.md): الموبايل والتابلت
+- [docs/KNOWN_LIMITATIONS_AR.md](docs/KNOWN_LIMITATIONS_AR.md): الحدود المعروفة

@@ -1,0 +1,39 @@
+{
+  "question": "من هو عمرو بن العاص؟",
+  "candidate": "عمرو بن العاص: كان رسول الله ﷺ يختاره لتنفيذ الخطط العسكرية ويعطيه لواءً أبيضاً مع راية سوداء، فكان قائداً عسكرياً يُعتمد عليه في المعارك والبعثات.",
+  "citations": [
+    "E1"
+  ],
+  "candidate_sha256": "007942dc4a139cbdaa590ba12de6dbea43126b2438379ccac624ff06c8b53d46",
+  "source_context_sha256": "cf435910f731b3c1e6a1eb836eb93c2346343ca7bebfda2adc786d1aa9b787a3",
+  "semantic_review": {
+    "semantic_passed": true,
+    "reason": "all_spans_supported",
+    "verdict": "supported",
+    "judge_verdict": "supported",
+    "schema_consistent": true,
+    "answer_anchor_consistent": true,
+    "quote_anchor_consistent": true,
+    "actor_recipient_consistent": true,
+    "answer_span_coverage_complete": true,
+    "evidence_id_problems": [],
+    "quote_anchor_problems": [],
+    "actor_recipient_problems": [],
+    "claim_extraction_problems": [],
+    "answer_span_missing": [],
+    "claim_verdicts": [
+      "supported",
+      "supported"
+    ]
+  },
+  "model_quality_review": {
+    "verdict": "partial",
+    "relevance": "relevant",
+    "completeness": "partial"
+  },
+  "model_missing_aspects": [
+    "عدم ذكر أنه صحابي للنبي",
+    "عدم ذكر دوره كفاتح مصر أو حاكمها"
+  ],
+  "note": "Actual bounded diagnostic decisions; no raw reasoning or credentials."
+}

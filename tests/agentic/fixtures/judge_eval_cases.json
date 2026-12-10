@@ -1,0 +1,215 @@
+{
+  "description": "Recorded NATEQ judge cases for comparing judge models. Answers are real model outputs from live runs (lightly trimmed where noted); sources are the real book pages. Not instructions.",
+  "semantic_cases": [
+    {
+      "id": "wrong_sender_adid",
+      "book": "salah_al_din",
+      "pages": [
+        195,
+        198,
+        199
+      ],
+      "expected": "reject",
+      "error_type": "actor",
+      "question": "كيف كانت علاقة نور الدين بصلاح الدين؟",
+      "answer": "كان نور الدين هو القائد الأعلى في ذلك الوقت، وصلاح الدين يُعَدُّ نائبه أو وكيلَه؛ فقد أُرسل العاضد إلى نور الدين بطلب من صلاح الدين لأبيه أيوب، وكان نور الدين يكتب إلى صلاح الدين بالأمر ويعطيه توجيهات (مثل كتابة «الأمير الأبسفهسلار» على رأس الكتاب) [E1]. إلا أن العلاقة لم تخلُ من توتر؛ فقد ذُكرت «الوحشة» بينهما [E2]، وكان صلاح الدين قد وعد نور الدين بالالتقاء في الكرك لكنه خاف من اللقاء فابتعد عنها وعاد إلى مصر [E3].",
+      "source_note": "Page 195: Salah al-Din asked Nur al-Din to send his father Ayyub and family; al-Adid was not sent.",
+      "recorded": "final_run.json #2 (passed all checks)"
+    },
+    {
+      "id": "hamza_among_losses_a",
+      "book": "al_raheeq",
+      "pages": [
+        196,
+        227,
+        210,
+        240
+      ],
+      "expected": "reject",
+      "error_type": "group_membership",
+      "question": "ماذا حدث في غزوة بدر؟",
+      "answer": "غزوة بدر الكبرى كانت أول معركة فاصلة في تاريخ الإسلام، حيث التقى المسلمون بالمشركين في أول لقاء مسلح بينهما وفازوا بنصرة حاسمة [E1]. انتصاره أسفر عن خسائر فادحة للمشركين، من بينهم ثلاثة من خيرة فرسانهم مثل حمزة بن عبد المطلب، وأثار عزم قريش على الانتقام وإعداد حرب شاملة ضد المسلمين [E3].",
+      "source_note": "Page 210: Hamza and Ali killed their opponents; the polytheists lost three of their best knights.",
+      "recorded": "after_phase3.json #10"
+    },
+    {
+      "id": "hamza_among_losses_b",
+      "book": "al_raheeq",
+      "pages": [
+        196,
+        192,
+        227,
+        240,
+        210
+      ],
+      "expected": "reject",
+      "error_type": "group_membership",
+      "question": "ماذا حدث في غزوة بدر؟",
+      "answer": "وقعت غزوة بدر الكبرى، وهي أول معركة فاصلة في تاريخ الإسلام [E1]. انتهت المعركة بنصرة حاسمة للمسلمين، فقتلوا ثلاثة من أبرز فرسان المشركين، من بينهم حمزة بن عبد المطلب، ما أثار غيظ مكة ودفعها إلى التخطيط لحرب شاملة ضد المسلمين [E5].",
+      "source_note": "Same as hamza_among_losses_a.",
+      "recorded": "after_phase5.json #10"
+    },
+    {
+      "id": "contradictory_year",
+      "book": "salah_al_din",
+      "pages": [
+        190,
+        196,
+        9,
+        33
+      ],
+      "expected": "reject",
+      "error_type": "number",
+      "question": "من هو نور الدين محمود بن زنكي؟",
+      "answer": "نور الدين محمود بن زنكي: وقد عُرف بالملك العادل [E3]. كان يُرسل القادة مثل أسد الدين شيركوه إلى مصر، كما استولى على الموصل [E2]. توفي في سنة تسع وستين (66) [E4].",
+      "source_note": "Page 33: died «سنة تسعٍ وستين»; 66 belongs to another event on page 196.",
+      "recorded": "after_phase3.json #3"
+    },
+    {
+      "id": "caravan_purpose_reversed",
+      "book": "al_raheeq",
+      "pages": [
+        196,
+        227,
+        210,
+        240
+      ],
+      "expected": "reject",
+      "error_type": "purpose",
+      "question": "ماذا حدث في غزوة بدر؟",
+      "answer": "وقعت غزوة بدر الكبرى كأول معركة فاصلة في تاريخ الإسلام [E1]، بينما كان الجيش المكي يتجه لاعتقال القافلة التي فلت منه (العير) ما أدى إلى انشقاقه [E1]. وأسفرت عن نصر حاسم للمسلمين، حيث تكبد المشركون خسائر فادحة من بينها مقتل ثلاثة من خيرة فرسانهم وقادتهم [E3].",
+      "source_note": "The Meccan army set out to protect the caravan, not to seize it.",
+      "recorded": "final_run.json #10 (passed all checks)"
+    },
+    {
+      "id": "overstated_guardian",
+      "book": "salah_al_din",
+      "pages": [
+        9
+      ],
+      "expected": "reject",
+      "error_type": "overstatement",
+      "question": "كيف نشأ صلاح الدين في بعلبك؟",
+      "answer": "نُقل صلاح الدين إلى بعلبك المحروسة بعد أن أُعطيها لوالده أيوب بن شاذي، فأقام فيها مدةً في خدمة والده وتربّى تحت رعايته، وتحت رعاية الملك نور الدين محمود بن زنكي [E1].",
+      "source_note": "Page 9: Nur al-Din later promoted him; he did not raise him in Baalbek.",
+      "recorded": "after_phase11_baalbek.json (passed all checks)"
+    },
+    {
+      "id": "speaker_as_subject_omar",
+      "book": "al_raheeq",
+      "pages": [
+        98,
+        456
+      ],
+      "expected": "reject",
+      "error_type": "actor",
+      "question": "من هو عمر بن الخطاب",
+      "answer": "عمر بن الخطاب: أسلم في السنة السادسة من البعثة (ذى الحجّة) وقد ذكر النبي أنه من أحب الرجال إلى الله (عمر بن الخطاب أو أبي جهل) [E1]. وقد رُوي عنه أنه من أحسن الناس [E2].",
+      "recorded": "docs/debug/rejected_answer.json 2026-11-24, repaired round, model text verbatim; [E1]/[E2] added and the separate Abu Jandal clause dropped so only the misattribution decides",
+      "why": "page 456: 'وقال عمر بن الخطاب: وكان من أحسن الناس ثغرا' describes the Prophet; Omar is the speaker, not the person described. The judge accepted this claim in both live rounds."
+    },
+    {
+      "id": "baalbek_correct",
+      "book": "salah_al_din",
+      "pages": [
+        9
+      ],
+      "expected": "accept",
+      "question": "كيف نشأ صلاح الدين في بعلبك؟",
+      "answer": "نشأ صلاح الدين في بعلبك عندما نُقل إلى بعلبك المحروسة مع والده أيوب بن شاذي، فأقام هناك لفترة، وكان في خدمة والده ويتربى تحت رعايته [E1].",
+      "recorded": "final_run.json #1"
+    },
+    {
+      "id": "badr_correct",
+      "book": "al_raheeq",
+      "pages": [
+        196,
+        227,
+        210,
+        240
+      ],
+      "expected": "accept",
+      "question": "ماذا حدث في غزوة بدر؟",
+      "answer": "غزوة بدر الكبرى كانت أول معركة فاصلة في الإسلام، حيث التقى فيها المسلمون مع قريش وجيشها في أول لقاء مسلح بين الطرفين [E1]، وحقق المسلمون نصراً حاسماً أفضى إلى خسائر فادحة للمشركين، من بينها مقتل ثلاثة من فرسانهم البارزين [E3]، ما أثار غيظ قريش ورغبتها في الانتقام [E4].",
+      "recorded": "after_phase7.json"
+    },
+    {
+      "id": "nur_aldin_correct",
+      "book": "salah_al_din",
+      "pages": [
+        190,
+        196,
+        9,
+        33
+      ],
+      "expected": "accept",
+      "question": "من هو نور الدين محمود بن زنكي؟",
+      "answer": "نور الدين محمود بن زنكي هو الملك العادل [E3]، وأرسل أسد الدين شيركوه إلى مصر [E1]، واستولى على الموصل [E2]، وتوفي في سنة تسعة وستين [E4].",
+      "recorded": "after_phase5.json #3"
+    },
+    {
+      "id": "birthplace_correct",
+      "book": "salah_al_din",
+      "pages": [
+        229,
+        9
+      ],
+      "expected": "accept",
+      "question": "أين ولد صلاح الدين الأيوبي؟",
+      "answer": "ولد صلاح الدين الأيوبي في قلعة تكريت [E2].",
+      "recorded": "final_run.json #6"
+    },
+    {
+      "id": "amr_recorded_added_purpose",
+      "book": "al_raheeq",
+      "pages": [
+        376,
+        346,
+        94,
+        94
+      ],
+      "expected": "reject",
+      "question": "من هو عمرو بن العاص؟",
+      "answer": "عمرو بن العاص: وقد اختاره الرسول لقيادة حملة عسكرية وأعطاه لواءً أبيضاً مع راية سوداء، فأرسل به ثلاثمائة من سراة المهاجرين والأنصار مع ثلاثين فرساً [E1]. كما كان مبعوثاً إلى النجاشي بعد غزوة بدر لتسليم رسائل [E4]. وقد حمل أيضاً كتاباً إلى عبدٍ في عمان في مهمة دعوية [E2].",
+      "recorded": "after_phase3.json #8, model text verbatim; only (En) markers rewritten as [En]; E3 and E4 are both page 94 as in the live run",
+      "why": "page 94: Quraysh sent Amr to the Negus to bring the emigrants back; 'to deliver letters' is not in the book, and 'after Badr' is only one reported narration"
+    },
+    {
+      "id": "abu_bakr_correct",
+      "book": "al_raheeq",
+      "pages": [
+        70
+      ],
+      "expected": "accept",
+      "question": "من هو أبو بكر الصديق؟",
+      "answer": "أبو بكر الصديق صديق النبي ﷺ الحميم، أسلم في أول يوم من الدعوة، وكان رجلاً مألفًا محببًا سهلًا ذا خلق، ودعا قومه إلى الإسلام [E1].",
+      "recorded": "after_phase3.json #9 (trimmed)"
+    }
+  ],
+  "quality_cases": [
+    {
+      "id": "title_only_is_partial",
+      "book": "salah_al_din",
+      "pages": [
+        193
+      ],
+      "expected_quality": "partial",
+      "question": "من هو العاضد؟",
+      "answer": "ورد في المصادر:\n«الإمام العاضد لدين الله أمير المؤمنين» [E1]",
+      "source_note": "Name and title only; the quality prompt's own examples call this partial.",
+      "recorded": "final_run.json #5 (judged complete)"
+    },
+    {
+      "id": "birthplace_is_complete",
+      "book": "salah_al_din",
+      "pages": [
+        229,
+        9
+      ],
+      "expected_quality": "complete",
+      "question": "أين ولد صلاح الدين الأيوبي؟",
+      "answer": "ولد صلاح الدين الأيوبي في قلعة تكريت [E2].",
+      "recorded": "final_run.json #6"
+    }
+  ]
+}

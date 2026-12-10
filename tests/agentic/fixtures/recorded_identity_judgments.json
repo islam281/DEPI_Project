@@ -1,0 +1,70 @@
+[
+  {
+    "case": "first",
+    "answer": "العاضد هو الإمام العاضد لدين الله أمير المؤمنين. [E1]\nوقد ولّى صلاح الدين الوزارة، ولقّبه بالملك الناصر. [E2]",
+    "decisions": {
+      "spans": [
+        {
+          "answer_span_id": "A001",
+          "verdict": "supported",
+          "evidence_ids": [
+            "E1:S003"
+          ]
+        },
+        {
+          "answer_span_id": "A002",
+          "verdict": "unsupported",
+          "evidence_ids": []
+        },
+        {
+          "answer_span_id": "A003",
+          "verdict": "supported",
+          "evidence_ids": [
+            "E2:S001"
+          ]
+        }
+      ]
+    },
+    "semantic_passed": false,
+    "usage": {
+      "prompt_tokens": 2844,
+      "completion_tokens": 447,
+      "total_tokens": 3291
+    }
+  },
+  {
+    "case": "second",
+    "answer": "العاضد هو الإمام العاضد لدين الله أمير المؤمنين. [E1]\nوقد ولّى العاضد صلاح الدين الوزارة، ولقّبه بالملك الناصر. [E2]",
+    "decisions": {
+      "spans": [
+        {
+          "answer_span_id": "A001",
+          "verdict": "supported",
+          "evidence_ids": [
+            "E1:S003"
+          ]
+        },
+        {
+          "answer_span_id": "A002",
+          "verdict": "supported",
+          "evidence_ids": [
+            "E2:S001"
+          ]
+        },
+        {
+          "answer_span_id": "A003",
+          "verdict": "supported",
+          "evidence_ids": [
+            "E2:S001"
+          ]
+        }
+      ]
+    },
+    "semantic_passed": true,
+    "usage": {
+      "prompt_tokens": 1823,
+      "completion_tokens": 285,
+      "total_tokens": 2108
+    }
+  }
+]

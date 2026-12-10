@@ -1,0 +1,10 @@
+# Backend (FastAPI) dependencies. AI / RAG / voice dependencies live in requirements.txt.
+# Install both:  python -m pip install -r requirements.txt -r requirements-backend.txt
+fastapi==0.128.0
+uvicorn==0.40.0
+pydantic==2.14.1
+httpx==0.28.1
+# Required by FastAPI for form uploads (book upload and voice transcription use File/Form).
+# Version from the tested environment (requirements-lock.txt).
+python-multipart==0.0.22
+pytest==9.1.1

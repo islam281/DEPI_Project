@@ -1,11 +1,49 @@
-langchain-core
-langchain-text-splitters
-langchain-chroma
-langchain-huggingface
-langchain-groq
-sentence-transformers
-rank-bm25
-python-dotenv
-pdfplumber
-pytest
-nbformat
+# AI / RAG / voice dependencies for NATEQ (Python 3.13, tested on Windows).
+# Backend pins live in requirements-backend.txt; install both:
+#   python -m pip install -r requirements.txt -r requirements-backend.txt
+# requirements-lock.txt is an exact pip-freeze snapshot from 2026-11-24 (before the
+# voice and memory features); use it only to reproduce that older environment.
+
+# LangChain / LangGraph (fast-moving: keep exact)
+langchain-core==1.7.1
+langchain-text-splitters==1.1.3
+langchain-chroma==1.1.0
+langchain-huggingface==1.2.3
+langchain-groq==1.1.3
+langgraph==1.2.17
+# InMemorySaver.delete_thread (session eviction) is used from this package.
+langgraph-checkpoint==4.3.0
+
+# Retrieval and embeddings (index compatibility depends on these)
+chromadb==1.5.9
+sentence-transformers==6.2.0
+transformers==5.20.2
+huggingface_hub==1.33.0
+torch==2.14.1
+numpy==2.2.4
+rank-bm25==0.2.2
+
+# Model providers
+# Groq (NATEQ_LLM_PROVIDER=groq, or NATEQ_STT_PROVIDER=groq)
+groq==0.37.1
+# OpenAI: writer/judge (NATEQ_LLM_PROVIDER / NATEQ_JUDGE_PROVIDER=openai),
+# speech-to-text (NATEQ_STT_PROVIDER=openai, the default) and TTS diacritics.
+langchain-openai==1.1.9
+openai==1.109.1
+
+# Voice output: the local tiny-voca model (models/tiny-voca-arabic-code-switching)
+# imports torch and uses CATT for Arabic diacritics; CATT runs on ONNX Runtime.
+catt-tashkeel==1.0.2
+onnxruntime==1.31.0
+
+# Data and utilities
+pdfplumber==0.11.10
+python-dotenv==1.2.4
+pytest==9.1.1
+
+# Evaluation only (scripts/judge_factories.py): Claude as an alternative judge.
+langchain-anthropic==1.7.7
+
+# Not installed by default:
+#   soundfile  - only for scripts/try_*.py, which write WAV files (the server uses the stdlib wave module)
+#   nbformat   - only for the notebooks

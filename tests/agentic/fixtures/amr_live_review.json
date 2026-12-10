@@ -1,0 +1,36 @@
+{
+  "question": "من هو عمرو بن العاص؟",
+  "candidate": "عمرو بن العاص هو أحد صحابة النبي محمد ﷺ، وقد رضي الله عنه. كان رسول الله ﷺ يختاره لتنفيذ الخطط العسكرية ويعطيه لواءً أبيضاً مع راية سوداء، فكان قائداً عسكرياً يُعتمد عليه في المعارك والبعثات، مثل إرساله إلى بلية وزيارته للنجاشي بعد غزوة بدر.",
+  "semantic": {
+    "semantic_passed": false,
+    "reason": "span_level_review_failed",
+    "verdict": "unsupported",
+    "judge_verdict": "unsupported",
+    "schema_consistent": true,
+    "answer_anchor_consistent": true,
+    "quote_anchor_consistent": true,
+    "actor_recipient_consistent": true,
+    "answer_span_coverage_complete": true,
+    "evidence_id_problems": [],
+    "quote_anchor_problems": [],
+    "actor_recipient_problems": [],
+    "claim_extraction_problems": [],
+    "answer_span_missing": [],
+    "claim_verdicts": [
+      "unsupported",
+      "unsupported",
+      "supported",
+      "supported",
+      "unsupported"
+    ]
+  },
+  "source_pages": [
+    376,
+    346,
+    50,
+    94,
+    101
+  ],
+  "provider_requests": 3,
+  "note": "Actual public diagnostic verdicts. Original citation IDs and evidence mappings were not recorded."
+}
