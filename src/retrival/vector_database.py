@@ -15,8 +15,11 @@ def _fingerprint(children, config):
     return h.hexdigest()
 
 def open_or_create_child_chroma(children, embedding_model, *, index_dir, collection_name,
-                                config, batch_size=32):
-    """Reuse an index only when the stored content and configuration match."""
+                                config, batch_size=32, progress=None):
+    """Reuse an index only when the stored content and configuration match.
+
+    ``progress(done, total)`` reports embedded children; it may raise to abort.
+    """
     from langchain_chroma import Chroma
     folder = Path(index_dir)
     folder.mkdir(parents=True, exist_ok=True)
@@ -41,16 +44,22 @@ def open_or_create_child_chroma(children, embedding_model, *, index_dir, collect
             raise RuntimeError(f"Index parameters/content changed: {folder}. "
                                "Use a new index_dir for the changed experiment.")
         print(f"Reusing validated child index: {folder} ({len(children)} children)")
+        if progress is not None:
+            progress(len(children), len(children))
         return store
     if manifest_path.exists():
         raise RuntimeError(f"Manifest exists but collection is empty: {folder}. "
                            "Use a clean NEW index_dir to avoid stale state.")
     print(f"Indexing {len(children)} children in {collection_name} ...")
-    
+    if progress is not None:
+        progress(0, len(children))
+
     for start in range(0, len(children), batch_size):
         batch = children[start:start+batch_size]
         store.add_documents(batch, ids=[doc.metadata["child_id"] for doc in batch])
         if (start // batch_size) % 10 == 0:
             print(f"  Indexed {min(start+batch_size,len(children))}/{len(children)}")
+        if progress is not None:
+            progress(min(start + batch_size, len(children)), len(children))
     manifest_path.write_text(json.dumps(expected, ensure_ascii=False, indent=2), encoding="utf8")
     return store

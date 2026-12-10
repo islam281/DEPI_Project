@@ -6,7 +6,10 @@ structural citation validation. It does not implement those steps itself.
 """
 import hashlib
 import json
+import logging
 import time
+import re
+import unicodedata
 from pathlib import Path
 
 from src.Config.settings import NateqSettings
@@ -21,6 +24,19 @@ from src.generation.prompt import get_rag_prompt
 from src.application.citation_validation import validate_structural_citations
 from src.application.source_display import build_cited_sources, format_answer_with_sources
 
+def _check_pages(pages) -> tuple[int, int]:
+    first, last = pages
+    if not all(isinstance(value, int) and not isinstance(value, bool) and value >= 1 for value in (first, last)) \
+            or first > last:
+        raise ValueError("pages must be (first, last) page numbers")
+    return first, last
+
+
+def _in_pages(doc, pages: tuple[int, int]) -> bool:
+    page = doc.metadata.get("page_number", doc.metadata.get("page"))
+    return isinstance(page, int) and pages[0] <= page <= pages[1]
+
+
 class RAGService:
     """Answer questions using only the selected book and its Chroma index."""
 
@@ -32,7 +48,9 @@ class RAGService:
         embedding_model=None,
         llm=None,
         cross_encoder=None,
+        progress=None,
     ) -> None:
+        # progress(stage, done, total) is optional and only reports indexing.
         self.settings = settings or NateqSettings()
         self.source_docs = list(source_docs)
         if not self.source_docs:
@@ -70,6 +88,7 @@ class RAGService:
             index_dir=Path(self.settings.index_root) / "contextual_children",
             collection_name="nateq_phase6_contextual_children",
             config=index_config,
+            progress=(lambda done, total: progress("indexing", done, total)) if progress else None,
         )
 
         # 3. Keep lexical and dense retrieval on the same children.
@@ -97,8 +116,14 @@ class RAGService:
             )
         return self._cross_encoder
 
-    def retrieval(self, question: str) -> list:
-        """Select Dense top 20 and fill up to 25 with Arabic-aware BM25."""
+    def retrieval(self, question: str, pages: tuple[int, int] | None = None) -> list:
+        """Select Dense top 20 and fill up to 25 with Arabic-aware BM25.
+
+        ``pages`` (first, last) keeps only children from those pages, e.g. one
+        chapter. The same quota, reranking and parent focusing then apply.
+        """
+        if pages is not None:
+            return self._page_scoped_retrieval(question, pages)
         dense_docs = self.dense_retriever.invoke(question)[: self.settings.dense_k]
         bm25_docs = self.bm25.invoke(
             question,
@@ -110,6 +135,24 @@ class RAGService:
             dense_quota=self.settings.dense_k,
             total=self.settings.dense_k + self.settings.arabic_quota,
         )
+
+    def _page_scoped_retrieval(self, question: str, pages: tuple[int, int]) -> list:
+        first, last = pages
+        total = self.settings.dense_k + self.settings.arabic_quota
+        try:
+            # The page filter runs inside the index, so dense recall is not
+            # limited to whatever the whole-book top 20 happened to contain.
+            dense_docs = self.vector_store.similarity_search(
+                question, k=self.settings.dense_k,
+                filter={"$and": [{"page_number": {"$gte": first}}, {"page_number": {"$lte": last}}]})
+        except Exception as error:  # noqa: BLE001 - lexical candidates still apply
+            logging.getLogger(__name__).warning(
+                "rag_page_filter_failed error_type=%s", type(error).__name__)
+            dense_docs = []
+        dense_docs = [doc for doc in dense_docs if _in_pages(doc, pages)][: self.settings.dense_k]
+        # BM25 over the whole book, ranked, then restricted to the pages.
+        bm25_docs = [doc for doc in self.bm25.invoke(question, k=len(self.children)) if _in_pages(doc, pages)]
+        return _quota_union(dense_docs, bm25_docs, dense_quota=self.settings.dense_k, total=total)
 
     def rerank(self, question: str, candidates: list) -> list:
         """Apply the original Cross-Encoder + 35/65 fusion ranking."""
@@ -124,10 +167,10 @@ class RAGService:
             reranker_weight=self.settings.ce_weight,
         )
 
-    def focused_parent_retrieval(self, question: str) -> tuple[list, dict]:
+    def focused_parent_retrieval(self, question: str, pages: tuple[int, int] | None = None) -> tuple[list, dict]:
         """Retrieve children, select unique parents, then shorten each parent."""
         t0 = time.perf_counter()
-        candidates = self.retrieval(question)
+        candidates = self.retrieval(question, pages) if pages is not None else self.retrieval(question)
         retrieval_seconds = time.perf_counter() - t0
 
         t1 = time.perf_counter()
@@ -155,6 +198,8 @@ class RAGService:
             "rerank_seconds": round(rerank_seconds, 4),
             "focused_windows": windows,
         }
+        if pages is not None:
+            diagnostics["page_scope"] = list(pages)
         return focused_parents, diagnostics
 
     @staticmethod
@@ -175,6 +220,97 @@ class RAGService:
                 "</evidence>"
             )
         return "\n\n".join(evidence_blocks)
+    
+    def retrieve_context(self, question: str, pages: tuple[int, int] | None = None) -> dict:
+        """
+        Retrieve focused source evidence for the LangGraph agent.
+
+        Runs the EXISTING NATEQ retrieval pipeline:
+        - Dense + Arabic BM25
+        - Cross-Encoder reranking
+        - Parent mapping
+        - Focused parent selection
+
+        Does NOT perform LLM generation.
+        """
+
+        # 1. Validate input
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question must be a nonempty string")
+
+        question = question.strip()
+
+        # 2. Run the complete existing retrieval pipeline
+        if pages is not None:
+            focused_docs, diagnostics = self.focused_parent_retrieval(question, _check_pages(pages))
+        else:
+            focused_docs, diagnostics = self.focused_parent_retrieval(question)
+
+        return self._context_payload(question, focused_docs, diagnostics)
+
+    def retrieve_literal_context(self, phrase: str, pages: tuple[int, int] | None = None) -> dict:
+        """Retrieve one intact existing parent containing an attested literal phrase.
+
+        This optional lookup does not alter hybrid retrieval or indexing. Its
+        caller must attest the search phrase in the selected book first. Normal
+        answer validators still check the resulting source and every claim.
+        """
+        if not isinstance(phrase, str) or not phrase.strip():
+            raise ValueError("phrase must be a nonempty string")
+
+        def plain(text):
+            value = unicodedata.normalize("NFKC", text)
+            value = "".join(c for c in value if unicodedata.category(c) != "Mn" and c != "ـ")
+            return " ".join(value.translate(str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي"})).split())
+
+        normalized = plain(phrase)
+        if not normalized:
+            return self._context_payload(phrase, [], {"mode": "literal_parent_lookup"})
+        pattern = re.compile(r"(?<!\w)" + re.escape(normalized) + r"(?!\w)")
+        matches = [doc for doc in self.parents.values()
+                   if len(doc.page_content) <= self.settings.focus_budget_chars
+                   and (pages is None or _in_pages(doc, _check_pages(pages)))
+                   and pattern.search(plain(doc.page_content))]
+        return self._context_payload(phrase, matches[:1], {"mode": "literal_parent_lookup"})
+
+    def _context_payload(self, question: str, focused_docs: list, diagnostics: dict) -> dict:
+        """Use the same source IDs, metadata and formatting for both local lookups."""
+        # Build structured source metadata from actual current-book Documents.
+        sources = []
+
+        for number, doc in enumerate(focused_docs, start=1):
+            metadata = dict(doc.metadata or {})
+
+            page = metadata.get(
+                "page_number",
+                metadata.get("page")
+            )
+
+            sources.append({
+                "id": number,
+                "reference": f"E{number}",
+                "content": doc.page_content,
+                "page_number": page,
+                "metadata": {
+                    **metadata,
+                    "page": page,
+                },
+            })
+
+        # 4. Reuse the existing evidence formatter
+        context = self.format_context(focused_docs)
+
+        # 5. Return evidence without calling the LLM
+        return {
+            "question": question,
+            "status": (
+                "retrieved" if focused_docs else "no_evidence"
+            ),
+            "context": context,
+            "sources": sources,
+            "diagnostics": diagnostics,
+        }
+
 
     def generate(self, question: str, documents: list) -> dict:
         """Generate a strictly source-grounded JSON response with LangChain."""

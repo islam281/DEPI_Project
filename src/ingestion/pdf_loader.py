@@ -18,6 +18,10 @@ EXTRACTOR_VERSION = "nateq-arabic-geometry-v1"
 ARABIC_RE = re.compile(r"[\u0621-\u064a\u064b-\u065f\u0670\u0671-\u06d3]+")
 
 
+class UnreadablePdfError(ValueError):
+    """The PDF has no reliable text layer (for example a scanned book without OCR)."""
+
+
 def _arabic_geometry_text(page) -> str:
     """Reconstruct an RTL text layer from positioned PDF characters.
 
@@ -88,11 +92,14 @@ def extract_pdf_to_json(
     book_id: str,
     title: str,
     source_label: str | None = None,
+    progress=None,
 ) -> Path:
     """Create a cached, page-level JSON with original physical PDF page numbers.
 
     The cache uses PDF content hash, preventing accidental use of stale text.
     Pages flagged as suspicious remain in the JSON for manual inspection.
+    ``progress(done, total)`` is called once before the first page and after
+    each page; it may raise to abort the extraction.
     """
     import pdfplumber
 
@@ -113,6 +120,9 @@ def extract_pdf_to_json(
     readable_count = 0
     review_count = 0
     with pdfplumber.open(pdf_path) as pdf:
+        total = len(pdf.pages)
+        if progress is not None:
+            progress(0, total)
         for page_number, page in enumerate(pdf.pages, start=1):
             # Use positioned Arabic glyphs for Arabic; native text for other scripts.
             native = page.extract_text() or ""
@@ -135,9 +145,11 @@ def extract_pdf_to_json(
                     "quality_status": status,
                 },
             })
+            if progress is not None:
+                progress(page_number, total)
 
     if readable_count == 0:
-        raise ValueError(
+        raise UnreadablePdfError(
             "No reliably readable pages were extracted. The PDF may be scanned "
             "or need OCR/manual review. Please provide a verified extracted JSON."
         )
