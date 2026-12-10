@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#06111e" />
+    <meta name="description" content="ناطق — مساحة عربية للتعلّم والحوار، مع مراجع واضحة لكل إجابة. نسخة تجريبية مستقلة." />
+    <link rel="icon" type="image/svg+xml" href="/nateq-mark.svg" />
+    <title>NATEQ | ناطق — المعرفة تبدأ بسؤال</title>
+    <style>html{background:#06111e;color-scheme:dark}html[data-theme="light"]{background:#f1f7fc;color-scheme:light}</style>
+    <script>
+      try {
+        const theme = localStorage.getItem('nateq-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === 'light' ? '#f1f7fc' : '#06111e';
+      } catch { /* Storage may be unavailable in private browsing. */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
